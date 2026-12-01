@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'GCM Printing Tracking')</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen" x-data="{ sidebarOpen: false }">
+
+<div class="flex min-h-screen">
+    <!-- Sidebar Desktop & Mobile -->
+    <aside
+        class="fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-200 lg:static lg:translate-x-0"
+        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+
+        <div class="h-16 flex items-center justify-between px-6 border-b border-slate-800">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-blue-600 text-white font-bold text-sm">
+                    GCM
+                </span>
+                <span class="font-bold text-white tracking-tight">GCM Tracking</span>
+            </a>
+            <button @click="sidebarOpen = false" class="lg:hidden text-slate-400 hover:text-white">
+                ✕
+            </button>
+        </div>
+
+        <nav class="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto">
+            <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Menu Utama</p>
+
+            <a href="{{ route('dashboard') }}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                Dashboard Rekap
+            </a>
+
+            <a href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}"
+               class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('orders.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <span>Daftar Order GCM</span>
+                @if (!Route::has('orders.index'))
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Tahap 7</span>
+                @endif
+            </a>
+
+            @if (auth()->user()->isAdmin())
+                <div class="pt-5">
+                    <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Administrator</p>
+                    <a href="{{ Route::has('admin.users.index') ? route('admin.users.index') : '#' }}"
+                       class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.users.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <span>Manajemen User & Akses</span>
+                        @if (!Route::has('admin.users.index'))
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Tahap 8</span>
+                        @endif
+                    </a>
+                </div>
+            @endif
+        </nav>
+
+        <!-- Info Akun & Logout -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+            <div class="mb-3">
+                <p class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</p>
+                <p class="text-xs text-slate-400 truncate">
+                    {{ auth()->user()->department ?? 'Operasional' }}
+                    &bull;
+                    <span class="text-blue-400">{{ auth()->user()->isAdmin() ? 'Admin' : 'User' }}</span>
+                </p>
+            </div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit"
+                    class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer">
+                    Keluar (Logout)
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Overlay mobile -->
+    <div x-show="sidebarOpen" @click="sidebarOpen = false" x-cloak
+         class="fixed inset-0 z-20 bg-black/50 lg:hidden"></div>
+
+    <!-- Konten Utama -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6">
+            <div class="flex items-center gap-3">
+                <button @click="sidebarOpen = true" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                    ☰
+                </button>
+                <h1 class="text-lg font-bold text-slate-800">@yield('header', 'Dashboard')</h1>
+            </div>
+            <div class="text-xs text-slate-500">
+                {{ now()->translatedFormat('d F Y') }}
+            </div>
+        </header>
+
+        <main class="flex-1 p-6">
+            @if (session('success'))
+                <div class="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
+    </div>
+</div>
+
+</body>
+</html>
