@@ -175,7 +175,7 @@
                                     default => 'bg-slate-100 text-slate-700',
                                 };
                             @endphp
-                            <tr class="hover:bg-slate-50">
+                            <tr class="odd:bg-white even:bg-gray-200 hover:bg-blue-100 transition-colors">
                                 <td class="px-4 py-3 font-medium text-slate-700 whitespace-nowrap">
                                     {{ $order->no_order ?? '-' }}
                                 </td>
@@ -196,9 +196,38 @@
                                         {{ $order->status_order }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-center font-medium text-slate-700">
-                                    <span class="text-blue-600 font-bold">{{ $order->color_proses }}</span> /
-                                    {{ $order->total_color }}
+                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                    @php
+                                        $cylMap = $order->cylinders->keyBy('color_index');
+                                    @endphp
+                                    <div class="inline-flex flex-col items-center gap-1">
+                                        <div class="inline-flex items-center gap-1">
+                                            @for ($i = 1; $i <= 9; $i++)
+                                                @php
+                                                    $cyl = $cylMap[$i] ?? null;
+                                                    $isProcessed = (bool) ($cyl->is_processed ?? false);
+                                                    $inTotalColor = $i <= (int) $order->total_color;
+
+                                                    if ($isProcessed) {
+                                                        $boxClass = 'bg-emerald-500 border-emerald-600 text-white shadow-2xs';
+                                                    } elseif ($inTotalColor) {
+                                                        $boxClass = 'bg-slate-100 border-emerald-600 text-emerald-600';
+                                                    } else {
+                                                        $boxClass = 'bg-slate-50 border-slate-200 text-slate-300';
+                                                    }
+                                                @endphp
+                                                <span
+                                                    title="Cylinder #{{ $i }}: {{ $isProcessed ? 'Proses (1)' : 'Tidak Proses (0)' }}{{ $cyl?->color_name ? ' - ' . $cyl->color_name : '' }}"
+                                                    class="w-5 h-5 rounded border text-[10px] font-bold inline-flex items-center justify-center {{ $boxClass }}">
+                                                    {{ $i }}
+                                                </span>
+                                            @endfor
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 font-medium">
+                                            <span class="text-emerald-600 font-bold">{{ $order->color_proses }}</span>
+                                            / {{ $order->total_color }} warna
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 text-slate-600 whitespace-nowrap">
                                     {{ $order->target_printing_date?->format('d M Y') ?? '-' }}
