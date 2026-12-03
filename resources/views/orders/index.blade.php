@@ -26,7 +26,8 @@
 
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <!-- Header Bar: Info & Tombol Tambah -->
-            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div
+                class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-800">Filter & Pencarian Order</h2>
                     <p class="text-xs text-slate-500">
@@ -40,7 +41,7 @@
                 <div class="flex items-center gap-2.5">
                     @if ($hasActiveFilter)
                         <a href="{{ route('orders.index') }}"
-                           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
                             Reset Filter
                         </a>
                     @endif
@@ -64,8 +65,9 @@
                         </label>
                         <div class="relative">
                             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.05 6.05a7.5 7.5 0 0 0 10.6 10.6Z" />
+                                fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.05 6.05a7.5 7.5 0 0 0 10.6 10.6Z" />
                             </svg>
                             <input type="text" name="search" value="{{ request('search') }}"
                                 placeholder="Article, No. Order, atau No. MDG..."
@@ -130,13 +132,13 @@
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1.5">Status:</span>
 
                     <a href="{{ route('orders.index', request()->except('status', 'page')) }}"
-                       class="px-3 py-1 rounded-full text-xs font-semibold transition {{ !request('status') ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                        class="px-3 py-1 rounded-full text-xs font-semibold transition {{ !request('status') ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Semua
                     </a>
 
                     @foreach ($statuses as $st)
                         <a href="{{ route('orders.index', array_merge(request()->except('page'), ['status' => $st])) }}"
-                           class="px-3 py-1 rounded-full text-xs font-semibold transition {{ request('status') === $st ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                            class="px-3 py-1 rounded-full text-xs font-semibold transition {{ request('status') === $st ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                             {{ $st }}
                         </a>
                     @endforeach
@@ -265,16 +267,83 @@
             @endif
         </div>
 
-        <!-- Modal Popup Tambah Order Baru -->
+        <!-- Modal Popup Multiple Input Order Baru -->
         @if (auth()->user()->canEditSection('ORDER_INFO'))
+            @php
+                $oldOrders = old('orders', [
+                    [
+                        'no_order' => '',
+                        'article_name' => '',
+                        'customer_id' => '',
+                        'sales_id' => '',
+                        'status_order' => 'NEW',
+                        'acc_type' => '',
+                        'target_printing_date' => '',
+                        'notes' => '',
+                    ]
+                ]);
+                $oldOrders = collect(array_values($oldOrders))->map(function ($row, $idx) {
+                    return [
+                        '_key' => 'init-' . $idx . '-' . uniqid(),
+                        'no_order' => $row['no_order'] ?? '',
+                        'article_name' => $row['article_name'] ?? '',
+                        'customer_id' => (string) ($row['customer_id'] ?? ''),
+                        'sales_id' => (string) ($row['sales_id'] ?? ''),
+                        'status_order' => $row['status_order'] ?? 'NEW',
+                        'acc_type' => $row['acc_type'] ?? '',
+                        'target_printing_date' => $row['target_printing_date'] ?? '',
+                        'notes' => $row['notes'] ?? '',
+                    ];
+                })->values();
+            @endphp
+
             <dialog x-ref="createOrderDialog" @click="if ($event.target === $el) $el.close()"
-                class="m-auto w-full max-w-2xl rounded-2xl border border-slate-200 bg-transparent p-0 shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs">
-                <div class="bg-white rounded-2xl overflow-hidden">
+                class="m-auto w-full max-w-6xl rounded-2xl border border-slate-200 bg-transparent p-0 shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs">
+                <div class="bg-white rounded-2xl overflow-hidden max-h-[90vh] flex flex-col" x-data="{
+                                 rows: @js($oldOrders),
+                                 newRow() {
+                                     return {
+                                         _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                                         no_order: '',
+                                         article_name: '',
+                                         customer_id: '',
+                                         sales_id: '',
+                                         status_order: 'NEW',
+                                         acc_type: '',
+                                         target_printing_date: '',
+                                         notes: ''
+                                     };
+                                 },
+                                 addRow() {
+                                     this.rows.push(this.newRow());
+                                 },
+                                 duplicateRow(index) {
+                                     const src = this.rows[index];
+                                     this.rows.splice(index + 1, 0, {
+                                         _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                                         no_order: src.no_order,
+                                         article_name: src.article_name,
+                                         customer_id: src.customer_id,
+                                         sales_id: src.sales_id,
+                                         status_order: src.status_order,
+                                         acc_type: src.acc_type,
+                                         target_printing_date: src.target_printing_date,
+                                         notes: src.notes
+                                     });
+                                 },
+                                 removeRow(index) {
+                                     if (this.rows.length > 1) {
+                                         this.rows.splice(index, 1);
+                                     }
+                                 }
+                             }">
+
                     <!-- Header Modal -->
-                    <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
                         <div>
-                            <h3 class="text-base font-bold text-slate-800">Tambah Order Baru</h3>
-                            <p class="text-xs text-slate-500">Section 1: Data Order & Komersial</p>
+                            <h3 class="text-base font-bold text-slate-800">Tambah Order Baru (Single / Multiple Input)</h3>
+                            <p class="text-xs text-slate-500">Gunakan tombol <strong>+ Tambah Baris</strong> atau
+                                <strong>Duplikat</strong> untuk menginput banyak order sekaligus</p>
                         </div>
                         <button type="button" @click="$refs.createOrderDialog.close()" aria-label="Tutup modal"
                             class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer">
@@ -283,110 +352,147 @@
                     </div>
 
                     <!-- Body Form -->
-                    <form method="POST" action="{{ route('orders.store') }}" class="p-6 space-y-4">
+                    <form method="POST" action="{{ route('orders.store') }}" class="flex-1 flex flex-col overflow-hidden">
                         @csrf
 
-                        @if ($errors->any())
-                            <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
-                                <ul class="list-disc list-inside space-y-1">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
+                        <div class="p-6 space-y-4 overflow-y-auto flex-1">
+                            @if ($errors->any())
+                                <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                                    <ul class="list-disc list-inside space-y-1">
+                                        @foreach ($errors->all() as $error)
+                                            <li>{{ $error }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <template x-for="(row, index) in rows" :key="row._key">
+                                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                                    <!-- Header per Baris -->
+                                    <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                                        <span class="text-xs font-bold text-slate-700">
+                                            Order #<span x-text="index + 1"></span>
+                                        </span>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" @click="duplicateRow(index)"
+                                                class="px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition cursor-pointer">
+                                                Duplikat Baris
+                                            </button>
+                                            <button type="button" @click="removeRow(index)" x-show="rows.length > 1"
+                                                class="px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition cursor-pointer">
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Grid Input per Baris -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                                        <div class="lg:col-span-2">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">No. Order</label>
+                                            <input type="text" :name="'orders[' + index + '][no_order]'" x-model="row.no_order"
+                                                placeholder="185340"
+                                                class="w-full px-3 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+
+                                        <div class="lg:col-span-4">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">
+                                                Nama Article <span class="text-red-500">*</span>
+                                            </label>
+                                            <input type="text" :name="'orders[' + index + '][article_name]'"
+                                                x-model="row.article_name" required placeholder="Nama produk / kemasan..."
+                                                class="w-full px-3 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+
+                                        <div class="lg:col-span-3">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">
+                                                Customer <span class="text-red-500">*</span>
+                                            </label>
+                                            <select :name="'orders[' + index + '][customer_id]'" x-model="row.customer_id"
+                                                required
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                <option value="">-- Pilih Customer --</option>
+                                                @foreach ($customers as $cust)
+                                                    <option value="{{ $cust->id }}">{{ $cust->name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+
+                                        <div class="lg:col-span-3">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sales PIC</label>
+                                            <select :name="'orders[' + index + '][sales_id]'" x-model="row.sales_id"
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                <option value="">-- Pilih Sales --</option>
+                                                @foreach ($salesList as $sales)
+                                                    <option value="{{ $sales->id }}">{{ $sales->name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+
+                                        <div class="lg:col-span-2">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">
+                                                Status Order <span class="text-red-500">*</span>
+                                            </label>
+                                            <select :name="'orders[' + index + '][status_order]'" x-model="row.status_order"
+                                                required
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                <option value="NEW">NEW</option>
+                                                <option value="CHANGE">CHANGE</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="lg:col-span-2">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">ACC</label>
+                                            <select :name="'orders[' + index + '][acc_type]'" x-model="row.acc_type"
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                <option value="">-- Pilih --</option>
+                                                <option value="SLS">SLS</option>
+                                                <option value="CUST">CUST</option>
+                                                <option value="GRV">GRV</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="lg:col-span-3">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tgl
+                                                Printing</label>
+                                            <input type="date" :name="'orders[' + index + '][target_printing_date]'"
+                                                x-model="row.target_printing_date"
+                                                class="w-full px-3 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+
+                                        <div class="lg:col-span-5">
+                                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Keterangan
+                                                (KET)</label>
+                                            <input type="text" :name="'orders[' + index + '][notes]'" x-model="row.notes"
+                                                placeholder="Misal: JOIN MDG 27651"
+                                                class="w-full px-3 py-1.5 text-sm rounded-lg bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Order (SPK)</label>
-                                <input type="text" name="no_order" value="{{ old('no_order') }}" placeholder="Contoh: 185340"
-                                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <button type="button" @click="addRow()"
+                                    class="w-full py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/40 text-sm font-semibold text-slate-600 hover:text-blue-700 transition cursor-pointer">
+                                    + Tambah Baris Order Baru
+                                </button>
                             </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Status Order <span
-                                        class="text-red-500">*</span></label>
-                                <select name="status_order" required
-                                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="NEW" @selected(old('status_order') === 'NEW')>NEW (Desain Baru)</option>
-                                    <option value="CHANGE" @selected(old('status_order') === 'CHANGE')>CHANGE (Revisi / Ganti)
-                                    </option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Article / Produk <span
-                                    class="text-red-500">*</span></label>
-                            <input type="text" name="article_name" value="{{ old('article_name') }}" required autofocus
-                                placeholder="Contoh: 80000243-10 Tolak Angin Madu"
-                                class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Customer <span
-                                        class="text-red-500">*</span></label>
-                                <select name="customer_id" required
-                                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="">-- Pilih Customer --</option>
-                                    @foreach ($customers as $cust)
-                                        <option value="{{ $cust->id }}" @selected((string) old('customer_id') === (string) $cust->id)>
-                                            {{ $cust->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Sales PIC</label>
-                                <select name="sales_id"
-                                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="">-- Pilih Sales --</option>
-                                    @foreach ($salesList as $sales)
-                                        <option value="{{ $sales->id }}" @selected((string) old('sales_id') === (string) $sales->id)>
-                                            {{ $sales->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Approval (ACC)</label>
-                                <select name="acc_type"
-                                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="">-- Pilih ACC --</option>
-                                    <option value="SLS" @selected(old('acc_type') === 'SLS')>SLS (Sales)</option>
-                                    <option value="CUST" @selected(old('acc_type') === 'CUST')>CUST (Customer)</option>
-                                    <option value="GRV" @selected(old('acc_type') === 'GRV')>GRV (Gravure)</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Target Tanggal Printing</label>
-                                <input type="date" name="target_printing_date" value="{{ old('target_printing_date') }}"
-                                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan (KET)</label>
-                            <textarea name="notes" rows="2" placeholder="Misal: JOIN MDG 27651"
-                                class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('notes') }}</textarea>
                         </div>
 
                         <!-- Footer Modal -->
-                        <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
-                            <button type="button" @click="$refs.createOrderDialog.close()"
-                                class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">
-                                Batal
-                            </button>
-                            <button type="submit"
-                                class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
-                                Simpan Order Baru
-                            </button>
+                        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+                            <p class="text-xs text-slate-500">
+                                Total: <span class="font-bold text-slate-800" x-text="rows.length"></span> order akan disimpan
+                            </p>
+                            <div class="flex items-center gap-3">
+                                <button type="button" @click="$refs.createOrderDialog.close()"
+                                    class="px-4 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-medium cursor-pointer">
+                                    Batal
+                                </button>
+                                <button type="submit"
+                                    class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
+                                    Simpan Semua (<span x-text="rows.length"></span>)
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

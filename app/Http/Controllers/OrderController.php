@@ -74,58 +74,70 @@ class OrderController extends Controller
 
 
 
-    public function store(Request $request)
+        public function store(Request $request)
     {
         if (!$request->user()->canEditSection('ORDER_INFO')) {
             abort(403, 'Anda tidak memiliki izin untuk membuat Order Baru.');
         }
 
         $validated = $request->validate([
-            'no_order' => ['nullable', 'string', 'max:50'],
-            'article_name' => ['required', 'string', 'max:255'],
-            'customer_id' => ['required', 'exists:customers,id'],
-            'sales_id' => ['nullable', 'exists:sales,id'],
-            'status_order' => ['required', 'in:NEW,CHANGE'],
-            'acc_type' => ['nullable', 'in:SLS,CUST,GRV'],
-            'target_printing_date' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
+            'orders'                        => ['required', 'array', 'min:1', 'max:50'],
+            'orders.*.no_order'             => ['nullable', 'string', 'max:50'],
+            'orders.*.article_name'         => ['required', 'string', 'max:255'],
+            'orders.*.customer_id'          => ['required', 'exists:customers,id'],
+            'orders.*.sales_id'             => ['nullable', 'exists:sales,id'],
+            'orders.*.status_order'         => ['required', 'in:NEW,CHANGE'],
+            'orders.*.acc_type'             => ['nullable', 'in:SLS,CUST,GRV'],
+            'orders.*.target_printing_date' => ['nullable', 'date'],
+            'orders.*.notes'                => ['nullable', 'string'],
+        ], [
+            'orders.*.article_name.required' => 'Nama Article wajib diisi pada setiap baris.',
+            'orders.*.customer_id.required'  => 'Customer wajib dipilih pada setiap baris.',
+            'orders.*.status_order.required' => 'Status Order wajib dipilih pada setiap baris.',
         ]);
 
-        $order = DB::transaction(function () use ($validated, $request) {
-            $order = Order::create([
-                ...$validated,
-                'created_by' => $request->user()->id,
-                'total_color' => 0,
-                'color_proses' => 0,
-                'total_score' => 0,
-                'current_status' => 'WAITING',
-            ]);
+        $createdCount = 0;
 
-            // Generate otomatis 9 slot channel silinder (1 s/d 9)
-            for ($i = 1; $i <= 9; $i++) {
-                OrderCylinder::create([
-                    'order_id' => $order->id,
-                    'color_index' => $i,
-                    'is_processed' => false,
+        DB::transaction(function () use ($validated, $request, &$createdCount) {
+            $cylinderSlots = collect(range(1, 9))->map(fn ($i) => [
+                'color_index'  => $i,
+                'is_processed' => false,
+            ])->all();
+
+            $stageSlots = collect([
+                'BLACK_PRINT', 'TOOL_LINK', 'SO_DOCUMENT', 'MDG', 'CYLINDER_MAKING',
+            ])->map(fn ($stage) => [
+                'stage_type' => $stage,
+            ])->all();
+
+            foreach ($validated['orders'] as $item) {
+                $order = Order::create([
+                    'no_order'             => $item['no_order'] ?? null,
+                    'article_name'         => $item['article_name'],
+                    'customer_id'          => $item['customer_id'],
+                    'sales_id'             => $item['sales_id'] ?? null,
+                    'status_order'         => $item['status_order'],
+                    'acc_type'             => $item['acc_type'] ?? null,
+                    'target_printing_date' => $item['target_printing_date'] ?? null,
+                    'notes'                => $item['notes'] ?? null,
+                    'created_by'           => $request->user()->id,
+                    'total_color'          => 0,
+                    'color_proses'         => 0,
+                    'total_score'          => 0,
+                    'current_status'       => 'WAITING',
                 ]);
+
+                // Generate otomatis 9 slot silinder & 5 slot tahapan proses
+                $order->cylinders()->createMany($cylinderSlots);
+                $order->workflowLogs()->createMany($stageSlots);
+                $order->recalculateScoring();
+
+                $createdCount++;
             }
-
-            // Generate otomatis 5 slot log tahapan proses
-            $stages = ['BLACK_PRINT', 'TOOL_LINK', 'SO_DOCUMENT', 'MDG', 'CYLINDER_MAKING'];
-            foreach ($stages as $stage) {
-                OrderWorkflowLog::create([
-                    'order_id' => $order->id,
-                    'stage_type' => $stage,
-                ]);
-            }
-
-            $order->recalculateScoring();
-
-            return $order;
         });
 
         return redirect()->route('orders.index')
-            ->with('success', 'Order baru berhasil didaftarkan.');
+            ->with('success', "{$createdCount} order baru berhasil didaftarkan.");
     }
 
     public function edit(Request $request, Order $order)
