@@ -56,7 +56,7 @@ class Order extends Model
 
     public function sales(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'sales_id');
+        return $this->belongsTo(Sales::class, 'sales_id');
     }
 
     public function creator(): BelongsTo

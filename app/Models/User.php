@@ -95,11 +95,5 @@ class User extends Authenticatable
         $perm = $this->sectionPermissions->firstWhere('section_code', $sectionCode);
         return $perm ? (bool) $perm->can_view : false;
     }
-
-    // Relasi ke Order yang ditangani sebagai Sales
-    public function salesOrders(): HasMany
-    {
-        return $this->hasMany(Order::class, 'sales_id');
-    }
     
 }
