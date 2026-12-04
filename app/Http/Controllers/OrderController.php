@@ -33,7 +33,12 @@ class OrderController extends Controller
             'SIAP CETAK',
         ];
 
-        return view('orders.index', compact('orders', 'customers', 'salesList', 'statuses'));
+        $gravureProfiles = Order::whereNotNull('kode_profil_gravure')
+            ->distinct()
+            ->orderBy('kode_profil_gravure')
+            ->pluck('kode_profil_gravure');
+
+        return view('orders.index', compact('orders', 'customers', 'salesList', 'statuses', 'gravureProfiles'));
     }
 
     public function export(Request $request, OrderExcelExportService $exporter)
@@ -117,6 +122,8 @@ class OrderController extends Controller
             'orders.*.acc_type' => ['nullable', 'in:SLS,CUST,GRV'],
             'orders.*.target_printing_date' => ['nullable', 'date'],
             'orders.*.notes' => ['nullable', 'string'],
+            'orders.*.no_register_mdg' => ['nullable', 'string', 'max:50'],
+            'orders.*.kode_profil_gravure' => ['nullable', 'string', 'max:50'],
         ], [
             'orders.*.article_name.required' => 'Nama Article wajib diisi pada setiap baris.',
             'orders.*.customer_id.required' => 'Customer wajib dipilih pada setiap baris.',
@@ -156,6 +163,8 @@ class OrderController extends Controller
                     'color_proses' => 0,
                     'total_score' => 0,
                     'current_status' => 'WAITING',
+                    'no_register_mdg' => $item['no_register_mdg'] ?? null,
+                    'kode_profil_gravure' => $item['kode_profil_gravure'] ?? null,
                 ]);
 
                 // Generate otomatis 9 slot silinder & 5 slot tahapan proses
@@ -244,6 +253,8 @@ class OrderController extends Controller
         if ($user->canEditSection('ORDER_INFO')) {
             $rules = array_merge($rules, [
                 'no_order' => ['nullable', 'string', 'max:50'],
+                'no_register_mdg' => ['nullable', 'string', 'max:50'],
+                'kode_profil_gravure' => ['nullable', 'string', 'max:50'],
                 'article_name' => ['required', 'string', 'max:255'],
                 'customer_id' => ['required', 'exists:customers,id'],
                 'sales_id' => ['nullable', 'exists:sales,id'],
@@ -263,13 +274,6 @@ class OrderController extends Controller
                 'total_color' => ['required', 'integer', 'min:0', 'max:9'],
                 'cylinders' => ['nullable', 'array'],
                 'cylinders.*.color_name' => ['nullable', 'string', 'max:50'],
-            ]);
-        }
-
-        if ($user->canEditSection('MDG_PROCESS')) {
-            $rules = array_merge($rules, [
-                'no_register_mdg' => ['nullable', 'string', 'max:50'],
-                'kode_profil_gravure' => ['nullable', 'string', 'max:50'],
             ]);
         }
 
@@ -298,6 +302,8 @@ class OrderController extends Controller
             if ($user->canEditSection('ORDER_INFO')) {
                 $orderUpdates = array_merge($orderUpdates, [
                     'no_order' => $validated['no_order'] ?? null,
+                    'no_register_mdg' => $validated['no_register_mdg'] ?? null,
+                    'kode_profil_gravure' => $validated['kode_profil_gravure'] ?? null,
                     'article_name' => $validated['article_name'],
                     'customer_id' => $validated['customer_id'],
                     'sales_id' => $validated['sales_id'] ?? null,
@@ -330,12 +336,6 @@ class OrderController extends Controller
                         ]
                     );
                 }
-            }
-
-            // 3. Field MDG pada tabel orders (Section MDG_PROCESS)
-            if ($user->canEditSection('MDG_PROCESS')) {
-                $orderUpdates['no_register_mdg'] = $validated['no_register_mdg'] ?? null;
-                $orderUpdates['kode_profil_gravure'] = $validated['kode_profil_gravure'] ?? null;
             }
 
             if (!empty($orderUpdates)) {

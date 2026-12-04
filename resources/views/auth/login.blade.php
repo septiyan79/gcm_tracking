@@ -9,8 +9,8 @@
 <body class="min-h-screen bg-slate-100 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-8">
         <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-600 text-white font-bold text-xl mb-3">
-                GCM
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-600 text-white font-bold text-xl mb-10">
+                DNP
             </div>
             <h1 class="text-2xl font-bold text-slate-800">GCM Printing Tracking</h1>
             <p class="text-sm text-slate-500 mt-1">Silakan masuk menggunakan akun karyawan Anda</p>
@@ -47,7 +47,8 @@
             </div>
 
             <button type="submit"
-                class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm transition cursor-pointer">
+                class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm transition cursor-pointer">
+                <x-icon name="login" class="w-4 h-4" />
                 Masuk
             </button>
         </form>

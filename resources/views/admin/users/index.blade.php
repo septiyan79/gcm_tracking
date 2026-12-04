@@ -22,19 +22,22 @@
             <input type="text" name="search" value="{{ request('search') }}"
                 placeholder="Cari nama, email, atau departemen..."
                 class="w-full px-3.5 py-2 text-sm rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-            <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg cursor-pointer">
+            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg cursor-pointer">
+                <x-icon name="search" class="w-4 h-4" />
                 Cari
             </button>
             @if (request()->filled('search'))
-                <a href="{{ route('admin.users.index') }}" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm rounded-lg">
+                <a href="{{ route('admin.users.index') }}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm rounded-lg">
+                    <x-icon name="reset" class="w-3.5 h-3.5" />
                     Reset
                 </a>
             @endif
         </form>
 
         <button type="button" @click="$refs.createUserDialog.showModal()"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer">
-            + Tambah User Baru
+            class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer">
+            <x-icon name="user-plus" class="w-4 h-4" />
+            Tambah User Baru
         </button>
     </div>
 
@@ -42,7 +45,7 @@
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <thead class="bg-slate-500 text-slate-100 text-xs uppercase border-b border-slate-200">
                     <tr>
                         <th class="px-4 py-3">Nama & Email</th>
                         <th class="px-4 py-3">Departemen</th>
@@ -99,8 +102,9 @@
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <a href="{{ route('admin.users.edit', $u) }}"
-                                   class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
-                                    Kelola / Hak Akses
+                                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
+                                    <x-icon name="shield" class="w-3.5 h-3.5" />
+                                    Kelola
                                 </a>
                             </td>
                         </tr>
@@ -239,11 +243,13 @@
 
                 <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
                     <button type="button" @click="$refs.createUserDialog.close()"
-                        class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">
+                        <x-icon name="close" class="w-4 h-4" />
                         Batal
                     </button>
                     <button type="submit"
-                        class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
+                        class="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
+                        <x-icon name="check" class="w-4 h-4" />
                         Simpan User
                     </button>
                 </div>

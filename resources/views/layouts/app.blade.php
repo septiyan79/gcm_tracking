@@ -13,14 +13,14 @@
     <div class="flex min-h-screen">
         <!-- Sidebar Desktop & Mobile -->
         <aside
-            class="fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen shrink-0 lg:translate-x-0"
+            class="fixed inset-y-0 left-0 z-30 w-64 bg-linear-to-b from-indigo-900 via-slate-900 to-cyan-950 text-slate-200 flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen shrink-0 lg:translate-x-0 border-r border-white/10"
             :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
 
-            <div class="h-16 shrink-0 flex items-center justify-between px-6 border-b border-slate-800">
+            <div class="h-16 shrink-0 flex items-center justify-between px-6 border-b border-white/10">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
                     <span
                         class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-blue-600 text-white font-bold text-sm">
-                        GCM
+                        DNP
                     </span>
                     <span class="font-bold text-white tracking-tight">GCM Tracking</span>
                 </a>
@@ -34,15 +34,16 @@
 
                 <a href="{{ route('dashboard') }}"
                     class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    Dashboard Rekap
+                    <x-icon name="dashboard" class="w-5 h-5 shrink-0" />
+                    <span>Dashboard Rekap</span>
                 </a>
 
                 <a href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}"
                     class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('orders.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                    <span>Daftar Order GCM</span>
-                    @if (!Route::has('orders.index'))
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Tahap 7</span>
-                    @endif
+                    <span class="flex items-center gap-3">
+                        <x-icon name="orders" class="w-5 h-5 shrink-0" />
+                        <span>Daftar Order GCM</span>
+                    </span>
                 </a>
 
                 @if (auth()->user()->isAdmin())
@@ -50,17 +51,17 @@
                         <p class="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Administrator</p>
                         <a href="{{ Route::has('admin.users.index') ? route('admin.users.index') : '#' }}"
                             class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.users.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                            <span>Manajemen User & Akses</span>
-                            @if (!Route::has('admin.users.index'))
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Tahap 8</span>
-                            @endif
+                            <span class="flex items-center gap-3">
+                                <x-icon name="users" class="w-5 h-5 shrink-0" />
+                                <span>Manajemen User & Akses</span>
+                            </span>
                         </a>
                     </div>
                 @endif
             </nav>
 
             <!-- Info Akun & Logout -->
-            <div class="shrink-0 p-4 border-t border-slate-800 bg-slate-950/40">
+            <div class="shrink-0 p-4 border-t border-white/10 bg-black/20">
                 <div class="mb-3">
                     <p class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</p>
                     <p class="text-xs text-slate-400 truncate">
@@ -72,8 +73,9 @@
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                        class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer">
-                        Keluar (Logout)
+                        class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+                        <x-icon name="logout" class="w-4 h-4" />
+                        <span>Logout</span>
                     </button>
                 </form>
             </div>
