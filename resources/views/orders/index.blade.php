@@ -46,6 +46,11 @@
                         </a>
                     @endif
 
+                    <a href="{{ route('orders.export', request()->query()) }}"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition">
+                        Export Excel
+                    </a>
+
                     @if (auth()->user()->canEditSection('ORDER_INFO'))
                         <button type="button" @click="$refs.createOrderDialog.showModal()"
                             class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer">
@@ -300,50 +305,51 @@
             <dialog x-ref="createOrderDialog" @click="if ($event.target === $el) $el.close()"
                 class="m-auto w-full max-w-6xl rounded-2xl border border-slate-200 bg-transparent p-0 shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs">
                 <div class="bg-white rounded-2xl overflow-hidden max-h-[90vh] flex flex-col" x-data="{
-                                 rows: @js($oldOrders),
-                                 newRow() {
-                                     return {
-                                         _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-                                         no_order: '',
-                                         article_name: '',
-                                         customer_id: '',
-                                         sales_id: '',
-                                         status_order: 'NEW',
-                                         acc_type: '',
-                                         target_printing_date: '',
-                                         notes: ''
-                                     };
-                                 },
-                                 addRow() {
-                                     this.rows.push(this.newRow());
-                                 },
-                                 duplicateRow(index) {
-                                     const src = this.rows[index];
-                                     this.rows.splice(index + 1, 0, {
-                                         _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-                                         no_order: src.no_order,
-                                         article_name: src.article_name,
-                                         customer_id: src.customer_id,
-                                         sales_id: src.sales_id,
-                                         status_order: src.status_order,
-                                         acc_type: src.acc_type,
-                                         target_printing_date: src.target_printing_date,
-                                         notes: src.notes
-                                     });
-                                 },
-                                 removeRow(index) {
-                                     if (this.rows.length > 1) {
-                                         this.rows.splice(index, 1);
-                                     }
-                                 }
-                             }">
+                                         rows: @js($oldOrders),
+                                         newRow() {
+                                             return {
+                                                 _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                                                 no_order: '',
+                                                 article_name: '',
+                                                 customer_id: '',
+                                                 sales_id: '',
+                                                 status_order: 'NEW',
+                                                 acc_type: '',
+                                                 target_printing_date: '',
+                                                 notes: ''
+                                             };
+                                         },
+                                         addRow() {
+                                             this.rows.push(this.newRow());
+                                         },
+                                         duplicateRow(index) {
+                                             const src = this.rows[index];
+                                             this.rows.splice(index + 1, 0, {
+                                                 _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                                                 no_order: src.no_order,
+                                                 article_name: src.article_name,
+                                                 customer_id: src.customer_id,
+                                                 sales_id: src.sales_id,
+                                                 status_order: src.status_order,
+                                                 acc_type: src.acc_type,
+                                                 target_printing_date: src.target_printing_date,
+                                                 notes: src.notes
+                                             });
+                                         },
+                                         removeRow(index) {
+                                             if (this.rows.length > 1) {
+                                                 this.rows.splice(index, 1);
+                                             }
+                                         }
+                                     }">
 
                     <!-- Header Modal -->
                     <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Tambah Order Baru (Single / Multiple Input)</h3>
                             <p class="text-xs text-slate-500">Gunakan tombol <strong>+ Tambah Baris</strong> atau
-                                <strong>Duplikat</strong> untuk menginput banyak order sekaligus</p>
+                                <strong>Duplikat</strong> untuk menginput banyak order sekaligus
+                            </p>
                         </div>
                         <button type="button" @click="$refs.createOrderDialog.close()" aria-label="Tutup modal"
                             class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer">

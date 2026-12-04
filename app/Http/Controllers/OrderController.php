@@ -10,52 +10,16 @@ use App\Models\Sales;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\OrderExcelExportService;
 
 class OrderController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Order::with(['customer', 'sales', 'cylinders']);
-
-        // Pencarian cepat (Article, No. Order, No. Register MDG)
-        if ($search = trim((string) $request->input('search'))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('article_name', 'like', "%{$search}%")
-                    ->orWhere('no_order', 'like', "%{$search}%")
-                    ->orWhere('no_register_mdg', 'like', "%{$search}%")
-                    ->orWhere('kode_profil_gravure', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter Status Proses
-        if ($status = $request->input('status')) {
-            $query->where('current_status', $status);
-        }
-
-        // Filter Customer
-        if ($customerId = $request->input('customer_id')) {
-            $query->where('customer_id', $customerId);
-        }
-
-        // Filter Sales
-        if ($salesId = $request->input('sales_id')) {
-            $query->where('sales_id', $salesId);
-        }
-
-        // Filter Bulan (berdasarkan tanggal order dibuat / created_at)
-        if ($month = trim((string) $request->input('month'))) {
-            try {
-                $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->startOfDay();
-                $endExclusive = $start->copy()->addMonth();
-
-                $query->where('created_at', '>=', $start)
-                    ->where('created_at', '<', $endExclusive);
-            } catch (\Throwable $e) {
-                // Abaikan jika format YYYY-MM tidak valid
-            }
-        }
-
-        $orders = $query->orderByDesc('id')->paginate(15)->withQueryString();
+        $orders = $this->buildFilteredQuery($request, ['customer', 'sales', 'cylinders'])
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
 
         $customers = Customer::orderBy('name')->get();
         $salesList = Sales::where('is_active', true)->orderBy('name')->get();
@@ -72,59 +36,126 @@ class OrderController extends Controller
         return view('orders.index', compact('orders', 'customers', 'salesList', 'statuses'));
     }
 
+    public function export(Request $request, OrderExcelExportService $exporter)
+    {
+        $orders = $this->buildFilteredQuery($request, [
+            'customer',
+            'sales',
+            'cylinders',
+            'workflowLogs',
+            'stageScore',
+        ])
+            ->orderBy('id')
+            ->get();
+
+        $monthLabel = null;
+        if ($month = trim((string) $request->input('month'))) {
+            try {
+                $monthLabel = Carbon::createFromFormat('Y-m', $month)->translatedFormat('F Y');
+            } catch (\Throwable $e) {
+                $monthLabel = null;
+            }
+        }
+
+        return $exporter->download($orders, $monthLabel);
+    }
+
+    private function buildFilteredQuery(Request $request, array $relations)
+    {
+        $query = Order::with($relations);
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('article_name', 'like', "%{$search}%")
+                    ->orWhere('no_order', 'like', "%{$search}%")
+                    ->orWhere('no_register_mdg', 'like', "%{$search}%")
+                    ->orWhere('kode_profil_gravure', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status = $request->input('status')) {
+            $query->where('current_status', $status);
+        }
+
+        if ($customerId = $request->input('customer_id')) {
+            $query->where('customer_id', $customerId);
+        }
+
+        if ($salesId = $request->input('sales_id')) {
+            $query->where('sales_id', $salesId);
+        }
+
+        if ($month = trim((string) $request->input('month'))) {
+            try {
+                $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->startOfDay();
+                $endExclusive = $start->copy()->addMonth();
+
+                $query->where('created_at', '>=', $start)
+                    ->where('created_at', '<', $endExclusive);
+            } catch (\Throwable $e) {
+                // Abaikan jika format YYYY-MM tidak valid
+            }
+        }
+
+        return $query;
+    }
 
 
-        public function store(Request $request)
+    public function store(Request $request)
     {
         if (!$request->user()->canEditSection('ORDER_INFO')) {
             abort(403, 'Anda tidak memiliki izin untuk membuat Order Baru.');
         }
 
         $validated = $request->validate([
-            'orders'                        => ['required', 'array', 'min:1', 'max:50'],
-            'orders.*.no_order'             => ['nullable', 'string', 'max:50'],
-            'orders.*.article_name'         => ['required', 'string', 'max:255'],
-            'orders.*.customer_id'          => ['required', 'exists:customers,id'],
-            'orders.*.sales_id'             => ['nullable', 'exists:sales,id'],
-            'orders.*.status_order'         => ['required', 'in:NEW,CHANGE'],
-            'orders.*.acc_type'             => ['nullable', 'in:SLS,CUST,GRV'],
+            'orders' => ['required', 'array', 'min:1', 'max:50'],
+            'orders.*.no_order' => ['nullable', 'string', 'max:50'],
+            'orders.*.article_name' => ['required', 'string', 'max:255'],
+            'orders.*.customer_id' => ['required', 'exists:customers,id'],
+            'orders.*.sales_id' => ['nullable', 'exists:sales,id'],
+            'orders.*.status_order' => ['required', 'in:NEW,CHANGE'],
+            'orders.*.acc_type' => ['nullable', 'in:SLS,CUST,GRV'],
             'orders.*.target_printing_date' => ['nullable', 'date'],
-            'orders.*.notes'                => ['nullable', 'string'],
+            'orders.*.notes' => ['nullable', 'string'],
         ], [
             'orders.*.article_name.required' => 'Nama Article wajib diisi pada setiap baris.',
-            'orders.*.customer_id.required'  => 'Customer wajib dipilih pada setiap baris.',
+            'orders.*.customer_id.required' => 'Customer wajib dipilih pada setiap baris.',
             'orders.*.status_order.required' => 'Status Order wajib dipilih pada setiap baris.',
         ]);
 
         $createdCount = 0;
 
         DB::transaction(function () use ($validated, $request, &$createdCount) {
-            $cylinderSlots = collect(range(1, 9))->map(fn ($i) => [
-                'color_index'  => $i,
+            $cylinderSlots = collect(range(1, 9))->map(fn($i) => [
+                'color_index' => $i,
                 'is_processed' => false,
             ])->all();
 
             $stageSlots = collect([
-                'BLACK_PRINT', 'TOOL_LINK', 'SO_DOCUMENT', 'MDG', 'CYLINDER_MAKING',
-            ])->map(fn ($stage) => [
-                'stage_type' => $stage,
-            ])->all();
+                'BLACK_PRINT',
+                'TOOL_LINK',
+                'SO_DOCUMENT',
+                'MDG',
+                'CYLINDER_MAKING',
+            ])->map(fn($stage) => [
+                    'stage_type' => $stage,
+                ])->all();
 
             foreach ($validated['orders'] as $item) {
                 $order = Order::create([
-                    'no_order'             => $item['no_order'] ?? null,
-                    'article_name'         => $item['article_name'],
-                    'customer_id'          => $item['customer_id'],
-                    'sales_id'             => $item['sales_id'] ?? null,
-                    'status_order'         => $item['status_order'],
-                    'acc_type'             => $item['acc_type'] ?? null,
+                    'no_order' => $item['no_order'] ?? null,
+                    'article_name' => $item['article_name'],
+                    'customer_id' => $item['customer_id'],
+                    'sales_id' => $item['sales_id'] ?? null,
+                    'status_order' => $item['status_order'],
+                    'acc_type' => $item['acc_type'] ?? null,
                     'target_printing_date' => $item['target_printing_date'] ?? null,
-                    'notes'                => $item['notes'] ?? null,
-                    'created_by'           => $request->user()->id,
-                    'total_color'          => 0,
-                    'color_proses'         => 0,
-                    'total_score'          => 0,
-                    'current_status'       => 'WAITING',
+                    'notes' => $item['notes'] ?? null,
+                    'created_by' => $request->user()->id,
+                    'total_color' => 0,
+                    'color_proses' => 0,
+                    'total_score' => 0,
+                    'current_status' => 'WAITING',
                 ]);
 
                 // Generate otomatis 9 slot silinder & 5 slot tahapan proses
