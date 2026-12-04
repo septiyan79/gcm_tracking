@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
+use App\Http\Controllers\Admin\SalesController as AdminSalesController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -32,6 +34,16 @@ Route::middleware('auth')->group(function () {
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+
+        Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
+        Route::post('/customers', [AdminCustomerController::class, 'store'])->name('customers.store');
+        Route::put('/customers/{customer}', [AdminCustomerController::class, 'update'])->name('customers.update');
+        Route::delete('/customers/{customer}', [AdminCustomerController::class, 'destroy'])->name('customers.destroy');
+
+        Route::get('/sales', [AdminSalesController::class, 'index'])->name('sales.index');
+        Route::post('/sales', [AdminSalesController::class, 'store'])->name('sales.store');
+        Route::put('/sales/{sales}', [AdminSalesController::class, 'update'])->name('sales.update');
+        Route::delete('/sales/{sales}', [AdminSalesController::class, 'destroy'])->name('sales.destroy');
     });
 });
 

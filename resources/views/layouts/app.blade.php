@@ -56,6 +56,17 @@
                                 <span>Manajemen User & Akses</span>
                             </span>
                         </a>
+                        <a href="{{ route('admin.customers.index') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.customers.*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="building" class="w-5 h-5 shrink-0" />
+                            <span>Master Customer</span>
+                        </a>
+
+                        <a href="{{ route('admin.sales.index') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.sales.*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                            <x-icon name="briefcase" class="w-5 h-5 shrink-0" />
+                            <span>Master Sales</span>
+                        </a>
                     </div>
                 @endif
             </nav>
