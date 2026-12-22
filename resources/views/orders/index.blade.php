@@ -12,6 +12,7 @@
                 || request()->filled('month')
                 || request()->filled('status')
                 || request()->filled('customer_id')
+                || request()->filled('source')
                 || request()->filled('sales_id');
 
             $selectedMonthLabel = null;
@@ -151,6 +152,21 @@
                             {{ $st }}
                         </a>
                     @endforeach
+
+                    <span class="mx-2 text-slate-300">|</span>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Sumber:</span>
+                    <a href="{{ route('orders.index', request()->except('source', 'page')) }}"
+                        class="px-2.5 py-1 rounded-full text-xs font-semibold transition {{ !request('source') ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                        Semua
+                    </a>
+                    <a href="{{ route('orders.index', array_merge(request()->except('page'), ['source' => 'naskah'])) }}"
+                        class="px-2.5 py-1 rounded-full text-xs font-semibold transition {{ request('source') === 'naskah' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                        Dari Naskah
+                    </a>
+                    <a href="{{ route('orders.index', array_merge(request()->except('page'), ['source' => 'manual'])) }}"
+                        class="px-2.5 py-1 rounded-full text-xs font-semibold transition {{ request('source') === 'manual' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                        Manual
+                    </a>
                 </div>
             </form>
         </div>
@@ -198,6 +214,20 @@
                                             {{ $order->kode_profil_gravure ?? '-' }}
                                         </div>
                                     @endif
+
+                                    <div class="mt-1">
+                                        @if ($order->naskahGravure)
+                                            <a href="{{ route('naskah.edit', $order->naskahGravure) }}"
+                                                class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold hover:bg-emerald-100">
+                                                Naskah: {{ $order->naskahGravure->no_job_aw ?? '#' . $order->naskah_gravure_id }}
+                                            </a>
+                                        @else
+                                            <span
+                                                class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">
+                                                Input Manual
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ $order->customer->name ?? '-' }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $order->sales->name ?? '-' }}</td>
@@ -314,47 +344,47 @@
             <dialog x-ref="createOrderDialog" @click="if ($event.target === $el) $el.close()"
                 class="m-auto w-full max-w-6xl rounded-2xl border border-slate-200 bg-transparent p-0 shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs">
                 <div class="bg-white rounded-2xl overflow-hidden max-h-[90vh] flex flex-col" x-data="{
-                                                                                                         rows: @js($oldOrders),
-                                                                                                         newRow() {
-                                                                                                             return {
-                                                                                                                 _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-                                                                                                                 no_order: '',
-                                                                                                                 article_name: '',
-                                                                                                                 customer_id: '',
-                                                                                                                 sales_id: '',
-                                                                                                                 status_order: 'NEW',
-                                                                                                                 acc_type: '',
-                                                                                                                 target_printing_date: '',
-                                                                                                                 notes: '',
-                                                                                                                 no_register_mdg: '',
-                                                                                                                 kode_profil_gravure: '',
-                                                                                                             };
-                                                                                                         },
-                                                                                                         addRow() {
-                                                                                                             this.rows.push(this.newRow());
-                                                                                                         },
-                                                                                                         duplicateRow(index) {
-                                                                                                             const src = this.rows[index];
-                                                                                                             this.rows.splice(index + 1, 0, {
-                                                                                                                 _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-                                                                                                                 no_order: src.no_order,
-                                                                                                                 article_name: src.article_name,
-                                                                                                                 customer_id: src.customer_id,
-                                                                                                                 sales_id: src.sales_id,
-                                                                                                                 status_order: src.status_order,
-                                                                                                                 acc_type: src.acc_type,
-                                                                                                                 target_printing_date: src.target_printing_date,
-                                                                                                                 notes: src.notes,
-                                                                                                                 no_register_mdg: src.no_register_mdg,
-                                                                                                                 kode_profil_gravure: src.kode_profil_gravure,
-                                                                                                             });
-                                                                                                         },
-                                                                                                         removeRow(index) {
-                                                                                                             if (this.rows.length > 1) {
-                                                                                                                 this.rows.splice(index, 1);
-                                                                                                             }
-                                                                                                         }
-                                                                                                     }">
+                                                                                                                         rows: @js($oldOrders),
+                                                                                                                         newRow() {
+                                                                                                                             return {
+                                                                                                                                 _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                                                                                                                                 no_order: '',
+                                                                                                                                 article_name: '',
+                                                                                                                                 customer_id: '',
+                                                                                                                                 sales_id: '',
+                                                                                                                                 status_order: 'NEW',
+                                                                                                                                 acc_type: '',
+                                                                                                                                 target_printing_date: '',
+                                                                                                                                 notes: '',
+                                                                                                                                 no_register_mdg: '',
+                                                                                                                                 kode_profil_gravure: '',
+                                                                                                                             };
+                                                                                                                         },
+                                                                                                                         addRow() {
+                                                                                                                             this.rows.push(this.newRow());
+                                                                                                                         },
+                                                                                                                         duplicateRow(index) {
+                                                                                                                             const src = this.rows[index];
+                                                                                                                             this.rows.splice(index + 1, 0, {
+                                                                                                                                 _key: 'row-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                                                                                                                                 no_order: src.no_order,
+                                                                                                                                 article_name: src.article_name,
+                                                                                                                                 customer_id: src.customer_id,
+                                                                                                                                 sales_id: src.sales_id,
+                                                                                                                                 status_order: src.status_order,
+                                                                                                                                 acc_type: src.acc_type,
+                                                                                                                                 target_printing_date: src.target_printing_date,
+                                                                                                                                 notes: src.notes,
+                                                                                                                                 no_register_mdg: src.no_register_mdg,
+                                                                                                                                 kode_profil_gravure: src.kode_profil_gravure,
+                                                                                                                             });
+                                                                                                                         },
+                                                                                                                         removeRow(index) {
+                                                                                                                             if (this.rows.length > 1) {
+                                                                                                                                 this.rows.splice(index, 1);
+                                                                                                                             }
+                                                                                                                         }
+                                                                                                                     }">
 
                     <!-- Header Modal -->
                     <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">

@@ -38,6 +38,18 @@
                     <span>Dashboard Rekap</span>
                 </a>
 
+                <a href="{{ route('naskah.index') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('naskah.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    <span class="flex items-center gap-3">
+                        <x-icon name="naskah" class="w-5 h-5 shrink-0" />
+                        <span>Perputaran Naskah</span>
+                    </span>
+                    <!-- <span
+                        class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded {{ request()->routeIs('naskah.*') ? 'bg-white/20 text-white' : 'bg-slate-700 text-slate-300' }}">
+                        Pre
+                    </span> -->
+                </a>
+
                 <a href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}"
                     class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('orders.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <span class="flex items-center gap-3">

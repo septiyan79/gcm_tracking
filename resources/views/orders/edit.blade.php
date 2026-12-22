@@ -55,6 +55,24 @@
             </div>
         </div>
 
+        @if ($order->naskahGravure)
+            <div
+                class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="text-sm text-emerald-800">
+                    <strong>Asal Naskah Gravure:</strong> Job AW
+                    <span
+                        class="font-semibold">{{ $order->naskahGravure->no_job_aw ?? '#' . $order->naskah_gravure_id }}</span>.
+                    Mengubah kolom <strong>C–I</strong> atau <strong>Black Print</strong> di sini akan otomatis mengupdate data
+                    di Naskah Gravure.
+                </div>
+                <a href="{{ route('naskah.edit', $order->naskahGravure) }}"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">
+                    <span>Lihat Naskah Asal</span>
+                    <x-icon name="arrow-right" class="w-3.5 h-3.5" />
+                </a>
+            </div>
+        @endif
+
         <!-- Panel Transparansi Scoring AY - BF -->
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
             <p class="text-xs font-bold uppercase text-slate-500 mb-3">Rincian Sistem Scoring Otomatis (Kolom AY – BF)</p>
@@ -213,11 +231,11 @@
             @if ($user->canViewSection('CYLINDER_SPECS'))
                 @php $canEdit2 = $user->canEditSection('CYLINDER_SPECS'); @endphp
                 <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" x-data="{
-                                     flags: @js($initialCylinders),
-                                     get totalProses() {
-                                         return Object.values(this.flags).filter(Boolean).length;
-                                     }
-                                 }">
+                                                     flags: @js($initialCylinders),
+                                                     get totalProses() {
+                                                         return Object.values(this.flags).filter(Boolean).length;
+                                                     }
+                                                 }">
                     <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                         <h3 class="font-bold text-slate-800 text-sm">Section 2: Spesifikasi Silinder & Matrix Warna (1–9)</h3>
                         <span
@@ -262,6 +280,12 @@
                                 <div class="px-3 py-2 text-sm font-bold rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-center"
                                     x-text="totalProses + ' Silinder'"></div>
                             </div>
+
+                            @if (!$order->is_cylinder_matrix_updated && $order->color_proses > 0)
+                                <p class="text-[10px] text-amber-600 mt-1 text-center">
+                                    Bawaan Naskah: {{ $order->color_proses }} (berubah setelah matrix diisi)
+                                </p>
+                            @endif
                         </div>
 
                         <div>
