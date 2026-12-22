@@ -7,6 +7,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\SalesController as AdminSalesController;
+use App\Http\Controllers\NaskahGravureController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -21,6 +22,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/naskah', [NaskahGravureController::class, 'index'])->name('naskah.index');
+    Route::post('/naskah', [NaskahGravureController::class, 'store'])->name('naskah.store');
+    Route::get('/naskah/{naskah}/edit', [NaskahGravureController::class, 'edit'])->name('naskah.edit');
+    Route::put('/naskah/{naskah}', [NaskahGravureController::class, 'update'])->name('naskah.update');
+    Route::delete('/naskah/{naskah}', [NaskahGravureController::class, 'destroy'])->name('naskah.destroy');
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     // Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');

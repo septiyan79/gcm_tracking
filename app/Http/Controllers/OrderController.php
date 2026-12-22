@@ -11,12 +11,13 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Services\OrderExcelExportService;
+use App\Services\NaskahGcmSyncService;
 
 class OrderController extends Controller
 {
     public function index(Request $request)
     {
-        $orders = $this->buildFilteredQuery($request, ['customer', 'sales', 'cylinders'])
+        $orders = $this->buildFilteredQuery($request, ['customer', 'sales', 'cylinders', 'naskahGravure'])
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
@@ -99,6 +100,14 @@ class OrderController extends Controller
                     ->where('created_at', '<', $endExclusive);
             } catch (\Throwable $e) {
                 // Abaikan jika format YYYY-MM tidak valid
+            }
+        }
+
+        if ($source = $request->input('source')) {
+            if ($source === 'naskah') {
+                $query->whereNotNull('naskah_gravure_id');
+            } elseif ($source === 'manual') {
+                $query->whereNull('naskah_gravure_id');
             }
         }
 
@@ -187,6 +196,7 @@ class OrderController extends Controller
         $order->load([
             'customer',
             'sales',
+            'naskahGravure',
             'cylinders' => fn($q) => $q->orderBy('color_index'),
             'workflowLogs.updater',
             'stageScore',
@@ -229,7 +239,7 @@ class OrderController extends Controller
         ));
     }
 
-    public function update(Request $request, Order $order)
+    public function update(Request $request, Order $order, NaskahGcmSyncService $syncService)
     {
         $user = $request->user()->load(['roles', 'sectionPermissions']);
 
@@ -295,7 +305,7 @@ class OrderController extends Controller
 
         $validated = $request->validate($rules);
 
-        DB::transaction(function () use ($request, $order, $user, $validated, $stageSectionMap) {
+        DB::transaction(function () use ($request, $order, $user, $validated, $stageSectionMap, $syncService) {
             $orderUpdates = [];
 
             // 1. Section ORDER_INFO
@@ -316,16 +326,12 @@ class OrderController extends Controller
 
             // 2. Section CYLINDER_SPECS & Matrix 1-9
             if ($user->canEditSection('CYLINDER_SPECS')) {
-                $orderUpdates = array_merge($orderUpdates, [
-                    'lebar_material' => $validated['lebar_material'] ?? null,
-                    'width' => $validated['width'] ?? null,
-                    'circum' => $validated['circum'] ?? null,
-                    'pitch' => $validated['pitch'] ?? null,
-                    'total_color' => $validated['total_color'],
-                ]);
-
+                $anyProcessed = false;
                 for ($i = 1; $i <= 9; $i++) {
                     $isProcessed = $request->boolean("cylinders.{$i}.is_processed");
+                    if ($isProcessed) {
+                        $anyProcessed = true;
+                    }
                     $colorName = $request->input("cylinders.{$i}.color_name");
 
                     OrderCylinder::updateOrCreate(
@@ -335,6 +341,10 @@ class OrderController extends Controller
                             'color_name' => $colorName ? trim((string) $colorName) : null,
                         ]
                     );
+                }
+
+                if ($anyProcessed) {
+                    $orderUpdates['is_cylinder_matrix_updated'] = true;
                 }
             }
 
@@ -372,6 +382,9 @@ class OrderController extends Controller
 
             // 5. Hitung Ulang Scoring AY-BF & Status Order
             $order->recalculateScoring();
+
+            // 6. Sinkronkan balik kolom C-I (dan BLACK_PRINT jika ikut diedit) ke Naskah Gravure asal
+            $syncService->syncFromOrder($order, $user->id, $user->canEditSection('BLACK_PRINT'));
         });
 
         return redirect()->route('orders.edit', $order)

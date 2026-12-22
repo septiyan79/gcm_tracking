@@ -32,6 +32,8 @@ class Order extends Model
         'total_score',
         'current_status',
         'created_by',
+        'naskah_gravure_id',
+        'is_cylinder_matrix_updated',
     ];
 
     protected function casts(): array
@@ -45,6 +47,7 @@ class Order extends Model
             'total_color' => 'integer',
             'color_proses' => 'integer',
             'total_score' => 'integer',
+            'is_cylinder_matrix_updated' => 'boolean',
         ];
     }
 
@@ -62,6 +65,11 @@ class Order extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function naskahGravure(): BelongsTo
+    {
+        return $this->belongsTo(NaskahGravure::class, 'naskah_gravure_id');
     }
 
     public function cylinders(): HasMany
@@ -83,6 +91,12 @@ class Order extends Model
     public function recalculateColorProses(): void
     {
         $count = $this->cylinders()->where('is_processed', true)->count();
+
+        // Pertahankan color_proses bawaan Naskah selama matrix 1-9 belum diisi/diubah
+        if (!$this->is_cylinder_matrix_updated && $count === 0 && $this->color_proses > 0) {
+            return;
+        }
+
         $this->update(['color_proses' => $count]);
     }
 
@@ -92,11 +106,11 @@ class Order extends Model
         $logs = $this->workflowLogs()->get()->keyBy('stage_type');
 
         // Poin Kolom AY..BD
-        $scoreBP        = !empty($logs['BLACK_PRINT']->date_in) ? 1 : 0;
-        $scoreToolLink  = !empty($logs['TOOL_LINK']->date_in) ? 1 : 0;
-        $scoreSO        = !empty($logs['SO_DOCUMENT']->date_in) ? 1 : 0;
-        $scoreMDG       = !empty($logs['MDG']->date_in) ? 1 : 0;
-        $scoreCylinder  = !empty($logs['CYLINDER_MAKING']->date_in) ? 1 : 0;
+        $scoreBP = !empty($logs['BLACK_PRINT']->date_in) ? 1 : 0;
+        $scoreToolLink = !empty($logs['TOOL_LINK']->date_in) ? 1 : 0;
+        $scoreSO = !empty($logs['SO_DOCUMENT']->date_in) ? 1 : 0;
+        $scoreMDG = !empty($logs['MDG']->date_in) ? 1 : 0;
+        $scoreCylinder = !empty($logs['CYLINDER_MAKING']->date_in) ? 1 : 0;
         $scoreSiapCetak = !empty($logs['CYLINDER_MAKING']->date_out) ? 6 : 0;
 
         $totalScore = $scoreBP + $scoreToolLink + $scoreSO + $scoreMDG + $scoreCylinder + $scoreSiapCetak;
@@ -109,27 +123,27 @@ class Order extends Model
             $totalScore === 3 => 'PROSES SO',
             $totalScore === 2 => 'PROSES TOOL LINK',
             $totalScore === 1 => 'BLACK PRINT',
-            default          => 'WAITING'
+            default => 'WAITING'
         };
 
         // Simpan ke tabel order_stage_scores
         $this->stageScore()->updateOrCreate(
             ['order_id' => $this->id],
             [
-                'score_bp'         => $scoreBP,
-                'score_tool_link'  => $scoreToolLink,
-                'score_so'         => $scoreSO,
-                'score_mdg'        => $scoreMDG,
-                'score_cylinder'   => $scoreCylinder,
+                'score_bp' => $scoreBP,
+                'score_tool_link' => $scoreToolLink,
+                'score_so' => $scoreSO,
+                'score_mdg' => $scoreMDG,
+                'score_cylinder' => $scoreCylinder,
                 'score_siap_cetak' => $scoreSiapCetak,
-                'total_score'      => $totalScore,
-                'calculated_status'=> $status,
+                'total_score' => $totalScore,
+                'calculated_status' => $status,
             ]
         );
 
         // Update cache di tabel orders
         $this->update([
-            'total_score'    => $totalScore,
+            'total_score' => $totalScore,
             'current_status' => $status,
         ]);
     }

@@ -14,6 +14,7 @@ class FormSection extends Model
     protected $keyType = 'string';
     protected $fillable = [
         'section_code',
+        'module',
         'section_name',
         'description',
         'sort_order',

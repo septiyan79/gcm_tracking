@@ -17,7 +17,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             MasterDataSeeder::class,
-            Book1DataSeeder::class,
+            NaskahDummySeeder::class,
+            // Book1DataSeeder::class,
         ]);
     }
 }

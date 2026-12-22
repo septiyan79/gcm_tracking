@@ -21,8 +21,8 @@ class UserController extends Controller
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('department', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('department', 'like', "%{$search}%");
             });
         }
 
@@ -36,13 +36,13 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'       => ['required', 'string', 'max:255'],
-            'email'      => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password'   => ['required', 'string', 'min:6'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
             'department' => ['nullable', 'string', 'max:50'],
-            'phone'      => ['nullable', 'string', 'max:20'],
-            'role_id'    => ['required', 'exists:roles,id'],
-            'is_active'  => ['nullable', 'boolean'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $sections = FormSection::orderBy('sort_order')->get();
@@ -50,12 +50,12 @@ class UserController extends Controller
 
         DB::transaction(function () use ($request, $validated, $sections, $role) {
             $user = User::create([
-                'name'       => $validated['name'],
-                'email'      => $validated['email'],
-                'password'   => Hash::make($validated['password']),
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
                 'department' => $validated['department'] ?? null,
-                'phone'      => $validated['phone'] ?? null,
-                'is_active'  => $request->boolean('is_active', true),
+                'phone' => $validated['phone'] ?? null,
+                'is_active' => $request->boolean('is_active', true),
             ]);
 
             $user->roles()->sync([$role->id]);
@@ -81,13 +81,13 @@ class UserController extends Controller
     public function update(Request $request, User $user)
     {
         $validated = $request->validate([
-            'name'       => ['required', 'string', 'max:255'],
-            'email'      => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'password'   => ['nullable', 'string', 'min:6'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'min:6'],
             'department' => ['nullable', 'string', 'max:50'],
-            'phone'      => ['nullable', 'string', 'max:20'],
-            'role_id'    => ['required', 'exists:roles,id'],
-            'is_active'  => ['nullable', 'boolean'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $role = Role::findOrFail($validated['role_id']);
@@ -107,11 +107,11 @@ class UserController extends Controller
 
         DB::transaction(function () use ($request, $user, $validated, $role, $isActive, $sections) {
             $updateData = [
-                'name'       => $validated['name'],
-                'email'      => $validated['email'],
+                'name' => $validated['name'],
+                'email' => $validated['email'],
                 'department' => $validated['department'] ?? null,
-                'phone'      => $validated['phone'] ?? null,
-                'is_active'  => $isActive,
+                'phone' => $validated['phone'] ?? null,
+                'is_active' => $isActive,
             ];
 
             if (!empty($validated['password'])) {
@@ -125,7 +125,7 @@ class UserController extends Controller
         });
 
         return redirect()->route('admin.users.edit', $user)
-            ->with('success', 'Profil user dan matriks hak akses 7 seksi berhasil diperbarui.');
+            ->with('success', 'Profil user dan matriks hak akses section berhasil diperbarui.');
     }
 
     private function syncPermissions(User $user, Role $role, $sections, array $permInput): void
@@ -144,7 +144,7 @@ class UserController extends Controller
 
             UserSectionPermission::updateOrCreate(
                 [
-                    'user_id'      => $user->id,
+                    'user_id' => $user->id,
                     'section_code' => $code,
                 ],
                 [
